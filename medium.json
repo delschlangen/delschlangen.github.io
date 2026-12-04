@@ -2,6 +2,13 @@
   "feed": "https://medium.com/feed/@delschlangen_22694",
   "items": [
     {
+      "title": "Statute & Circuit Is Moving to Substack",
+      "link": "https://medium.com/statute-circuit/statute-circuit-is-moving-to-substack-145cd569ad04?source=rss-bdcdc8051fd5------2",
+      "pubDate": "Fri, 04 Dec 2026 13:59:29 GMT",
+      "thumbnail": "",
+      "description": "Hi all! I am writing this short note to explain that, going forward, all new Statute &amp; Circuit essays will go up on Substack at substack.com/@delschlangen1 . Everything I’ve published here stays up, so the old links will stay live. The full archive is also on Substack. I started this blog back in December 2025. After years of writing about issues related to national security, geopolitics, and emerging technology risk for the government and private companies, I had no public outlet to share my ideas. The reach of those ideas, while still relatively small, has grown in other places well beyo"
+    },
+    {
       "title": "Measurement Before Control: A Broad and Applicable Principle For Better AI Policy",
       "link": "https://medium.com/statute-circuit/measurement-before-control-a-broad-and-applicable-principle-for-better-ai-policy-380200c47494?source=rss-bdcdc8051fd5------2",
       "pubDate": "Tue, 08 Sep 2026 15:41:24 GMT",
@@ -63,13 +70,6 @@
       "pubDate": "Fri, 02 Jan 2026 16:49:00 GMT",
       "thumbnail": "https://cdn-images-1.medium.com/max/1024/1*2udP9uNiHYHACYUZm2ZTAw.jpeg",
       "description": "A framework for armed autonomous systems that have gone completely sideways Breaking the belt: What happens when the trigger mechanism is made of code instead of metal? (Image generated via AI) There’s a term bouncing around AI circles right now: RAG. Retrieval-Augmented Generation . It’s a technique for making large language models smarter by letting them pull from external knowledge bases. Very useful. And very not what this article is about. This article is about a different RAG in AI: A Runaway Autonomous Gun (RAG) . Armed autonomous systems that keeps acting after meaningful human control"
-    },
-    {
-      "title": "Gotta Serve Somebody — or Some Bot: Faith in the Age of Advanced AI",
-      "link": "https://medium.com/statute-circuit/gotta-serve-somebody-or-some-bot-faith-in-the-age-of-advanced-ai-6346edf0620e?source=rss-bdcdc8051fd5------2",
-      "pubDate": "Fri, 26 Dec 2025 13:07:40 GMT",
-      "thumbnail": "https://cdn-images-1.medium.com/max/1024/1*r11mwYX3uSImkPoJrVR87Q.png",
-      "description": "Why the coming decade may force a question most of us have been avoiding. “You may be an ambassador to England or France, You may like to gamble, you might like to dance, You may be the heavyweight champion of the world, You might be a socialite with a long string of pearls.” “But you’re gonna have to serve somebody, yes indeed, You’re gonna have to serve somebody.” — Bob Dylan, 1979. In the quote above, Bob Dylan wasn’t making an explicit theological argument (as far as I could discern) when he penned those lyrics. Taking the words at face value, however, he is, at the very least, making an i"
     }
   ]
 }
