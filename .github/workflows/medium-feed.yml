@@ -1,7 +1,9 @@
 # Saves the Substack feed into medium.json so the Essays carousel on
 # delschlangen.com reads its posts from the site itself, with no
-# third-party relay involved at page load. (The file keeps its old
-# name so the page and workflow paths stay the same.)
+# third-party relay involved at page load. Substack blocks direct requests
+# from GitHub's servers, so when that happens the job reads the feed
+# through rss2json instead. (The file keeps its old name so the page and
+# workflow paths stay the same.)
 name: Sync Substack feed
 
 on:
@@ -25,42 +27,90 @@ jobs:
       - name: Fetch Substack feed into medium.json
         shell: python3 {0}
         run: |
-          import json, re, sys, urllib.request
+          import html, json, re, sys, urllib.parse, urllib.request
           import xml.etree.ElementTree as ET
+          from datetime import datetime, timezone
+          from email.utils import format_datetime
 
           FEED = "https://delschlangen1.substack.com/feed"
-          request = urllib.request.Request(FEED, headers={
+          RELAY = "https://api.rss2json.com/v1/api.json?rss_url=" + urllib.parse.quote(FEED, safe="")
+          HEADERS = {
               "User-Agent": "Mozilla/5.0 (compatible; delschlangen.com feed sync; +https://delschlangen.com)",
-              "Accept": "application/rss+xml, application/xml;q=0.9, */*;q=0.8",
-          })
-          with urllib.request.urlopen(request, timeout=30) as response:
-              root = ET.fromstring(response.read())
+              "Accept": "application/rss+xml, application/json;q=0.9, */*;q=0.8",
+          }
 
-          content_ns = {"content": "http://purl.org/rss/1.0/modules/content/"}
-          items = []
-          for item in root.iter("item"):
-              body = item.findtext("content:encoded", default="", namespaces=content_ns) or item.findtext("description", default="")
-              enclosure = item.find("enclosure")
-              cover = enclosure.get("url", "") if enclosure is not None and (enclosure.get("type") or "").startswith("image") else ""
-              images = ([cover] if cover else []) + [src for src in re.findall(r'<img[^>]+src="([^"]+)"', body) if "/_/stat" not in src]
-              text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body)).strip()
-              items.append({
-                  "title": (item.findtext("title") or "").strip(),
-                  "link": (item.findtext("link") or "").strip(),
-                  "pubDate": (item.findtext("pubDate") or "").strip(),
-                  "thumbnail": images[0] if images else "",
-                  "description": text[:600],
-              })
+          def fetch(url):
+              with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=30) as r:
+                  return r.read()
+
+          def plain(fragment):
+              text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", fragment or "")).strip()
+              return html.escape(html.unescape(text), quote=False)
+
+          def first_image(fragment):
+              for src in re.findall(r'<img[^>]+src="([^"]+)"', fragment or ""):
+                  if "/_/stat" not in src:
+                      return html.unescape(src)
+              return ""
+
+          def entry(title, link, published, cover, summary, body):
+              return {
+                  "title": html.unescape(title or "").strip(),
+                  "link": (link or "").strip(),
+                  "pubDate": published,
+                  "thumbnail": cover or first_image(body),
+                  "description": (plain(summary) or plain(body))[:600],
+              }
+
+          def from_rss(raw):
+              ns = {"content": "http://purl.org/rss/1.0/modules/content/"}
+              items = []
+              for item in ET.fromstring(raw).iter("item"):
+                  enc = item.find("enclosure")
+                  cover = enc.get("url", "") if enc is not None and (enc.get("type") or "").startswith("image") else ""
+                  items.append(entry(item.findtext("title"), item.findtext("link"),
+                                     (item.findtext("pubDate") or "").strip(), cover,
+                                     item.findtext("description"),
+                                     item.findtext("content:encoded", default="", namespaces=ns)))
+              return items
+
+          def from_relay(raw):
+              data = json.loads(raw)
+              if data.get("status") != "ok":
+                  raise RuntimeError(f"rss2json said: {data.get('message') or data.get('status')}")
+              items = []
+              for it in data.get("items", []):
+                  # rss2json gives "YYYY-MM-DD HH:MM:SS" in UTC; Safari cannot read that
+                  # format, so store the same RFC 822 form the feed itself uses.
+                  when = datetime.strptime(it["pubDate"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+                  enc = it.get("enclosure") or {}
+                  cover = enc.get("link", "") if str(enc.get("type", "")).startswith("image") else ""
+                  items.append(entry(it.get("title"), it.get("link"), format_datetime(when, usegmt=True),
+                                     cover or it.get("thumbnail", ""), it.get("description"), it.get("content")))
+              return items
+
+          items, source = [], ""
+          for name, url, parse in [("Substack directly", FEED, from_rss), ("rss2json", RELAY, from_relay)]:
+              try:
+                  items, source = parse(fetch(url)), name
+                  if items:
+                      break
+                  print(f"{name}: the feed listed no posts")
+              except Exception as e:
+                  print(f"{name}: {type(e).__name__}: {e}")
 
           if not items:
-              sys.exit("The feed loaded but listed no posts, so medium.json was left unchanged.")
+              sys.exit("No source returned posts, so medium.json was left unchanged.")
 
           with open("medium.json", "w", encoding="utf-8") as f:
               json.dump({"feed": FEED, "items": items}, f, ensure_ascii=False, indent=2)
               f.write("\n")
-          print(f"Wrote {len(items)} posts to medium.json")
+          print(f"Wrote {len(items)} posts to medium.json via {source}")
+          for it in items:
+              print(f"  {it['pubDate'][:16]} | {'image' if it['thumbnail'] else 'no image'} | {it['title'][:70]}")
 
       - name: Commit medium.json if it changed
+        if: github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
