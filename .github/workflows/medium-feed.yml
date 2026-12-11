@@ -1,7 +1,8 @@
-# Saves the Medium feed into medium.json so the Essays carousel on
+# Saves the Substack feed into medium.json so the Essays carousel on
 # delschlangen.com reads its posts from the site itself, with no
-# third-party relay involved at page load.
-name: Sync Medium feed
+# third-party relay involved at page load. (The file keeps its old
+# name so the page and workflow paths stay the same.)
+name: Sync Substack feed
 
 on:
   schedule:
@@ -21,13 +22,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Fetch Medium feed into medium.json
+      - name: Fetch Substack feed into medium.json
         shell: python3 {0}
         run: |
           import json, re, sys, urllib.request
           import xml.etree.ElementTree as ET
 
-          FEED = "https://medium.com/feed/@delschlangen_22694"
+          FEED = "https://delschlangen1.substack.com/feed"
           request = urllib.request.Request(FEED, headers={
               "User-Agent": "Mozilla/5.0 (compatible; delschlangen.com feed sync; +https://delschlangen.com)",
               "Accept": "application/rss+xml, application/xml;q=0.9, */*;q=0.8",
@@ -39,7 +40,9 @@ jobs:
           items = []
           for item in root.iter("item"):
               body = item.findtext("content:encoded", default="", namespaces=content_ns) or item.findtext("description", default="")
-              images = [src for src in re.findall(r'<img[^>]+src="([^"]+)"', body) if "/_/stat" not in src]
+              enclosure = item.find("enclosure")
+              cover = enclosure.get("url", "") if enclosure is not None and (enclosure.get("type") or "").startswith("image") else ""
+              images = ([cover] if cover else []) + [src for src in re.findall(r'<img[^>]+src="([^"]+)"', body) if "/_/stat" not in src]
               text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body)).strip()
               items.append({
                   "title": (item.findtext("title") or "").strip(),
@@ -65,6 +68,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "medium.json is already up to date."
           else
-            git commit -m "Update medium.json from Medium feed"
+            git commit -m "Update medium.json from Substack feed"
             git push || (git pull --rebase && git push)
           fi
